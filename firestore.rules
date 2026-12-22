@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model & Security Architecture
+    // ===============================================================
+    //
+    // Architecture Note:
+    //   This static web audio player ("Player") authenticates directly
+    //   with Google Drive OAuth (GIS) on the client without Firebase Auth
+    //   enabled (request.auth is null). Each user's data is keyed by
+    //   their unguessable Google Drive permissionId (userId).
+    //   - `list` and `delete` are denied on /users to prevent userId
+    //     enumeration and account deletion.
+    //   - All writes enforce strict schema, type, range, and size bounds
+    //     on both create and update.
+    //   - Note: Without Firebase Auth, Firestore cannot cryptographically
+    //     verify userId ownership; security relies on permissionId secrecy.
+    //
+    // Collection: users
+    // Document ID: {userId} (string, 1..128 chars - Google Drive permissionId)
+    // Fields (all optional, any subset via merge):
+    //   - displayName: string (optional, <= 128 chars)
+    //   - email: string (optional, <= 256 chars)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Subcollection: users/{userId}/tracks
+    // Document ID: {trackId} (string, 1..128 chars - Google Drive fileId)
+    // Fields (all optional, any subset via merge):
+    //   - liked: bool (optional)
+    //   - duration: number (optional, >= 0 and <= 86400)
+    //   - cover: map (optional)
+    //       - type: string (required in cover, 'gradient' or 'image')
+    //       - value: string (required in cover, <= 300000 chars)
+    //   - updatedAt: timestamp (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate document ID length (1..128 chars)
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128;
+    }
+
+    // Validate that the document contains only allowed top-level fields
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate an optional string field with a maximum length
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate an optional boolean field
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    // Validate an optional timestamp field
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    // Validate an optional number within inclusive bounds [minVal, maxVal]
+    function isValidOptionalNumberRange(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in both create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(data, ['displayName', 'email', 'updatedAt']) &&
+        isValidOptionalString(data, 'displayName', 128) &&
+        isValidOptionalString(data, 'email', 256) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCover(cover) {
+      return cover is map &&
+        cover.keys().hasOnly(['type', 'value']) &&
+        cover.keys().hasAll(['type', 'value']) &&
+        cover.type is string &&
+        cover.type in ['gradient', 'image'] &&
+        cover.value is string &&
+        cover.value.size() <= 300000;
+    }
+
+    function isValidTrack(data) {
+      return hasOnlyAllowedFields(data, ['liked', 'duration', 'cover', 'updatedAt']) &&
+        isValidOptionalBool(data, 'liked') &&
+        isValidOptionalNumberRange(data, 'duration', 0, 86400) &&
+        (!('cover' in data) || isValidCover(data.cover)) &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Allow single-doc lookup, create, and update with strict validation.
+      // Deny list and delete so userIds cannot be enumerated or wiped.
+      allow get: if isValidId(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isValidUser(request.resource.data);
+      allow update: if isValidId(userId) && isValidUser(request.resource.data);
+      allow delete: if false;
+
+      match /tracks/{trackId} {
+        allow get: if isValidId(userId) && isValidId(trackId);
+        allow list: if isValidId(userId);
+        allow create: if isValidId(userId) && isValidId(trackId) && isValidTrack(request.resource.data);
+        allow update: if isValidId(userId) && isValidId(trackId) && isValidTrack(request.resource.data);
+        allow delete: if isValidId(userId) && isValidId(trackId);
+      }
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

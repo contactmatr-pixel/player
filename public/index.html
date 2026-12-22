@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Player" />
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="./logo.svg" />
+  <title>Player</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121214;
+      --glass: rgba(34, 34, 38, 0.76);
+      --border: rgba(255, 255, 255, 0.09);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.52);
+      --accent-star: #fa2d48;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 105px;
+    }
+
+    header {
+      padding: calc(env(safe-area-inset-top) + 16px) 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+    }
+
+    h1 {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin: 0;
+    }
+
+    .header-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .circle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), background 0.2s ease;
+    }
+
+    .circle-btn:active { transform: scale(0.9); }
+
+    .connect-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), background 0.2s ease;
+    }
+
+    .connect-pill:active { transform: scale(0.95); }
+
+    /* Carrousel Dossiers + Titres likés en haut */
+    .folders-row {
+      display: flex;
+      gap: 12px;
+      padding: 8px 20px 22px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .folders-row::-webkit-scrollbar { display: none; }
+
+    .folder-tile {
+      width: 112px;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.25s var(--spring);
+    }
+
+    .folder-tile:active { transform: scale(0.94); }
+
+    .folder-art {
+      width: 112px;
+      height: 112px;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      transition: box-shadow 0.25s ease;
+    }
+
+    .folder-art.liked-card {
+      background: linear-gradient(145deg, #222226 0%, #121215 100%);
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .folder-tile.active .folder-art {
+      box-shadow: 0 0 0 2px #ffffff, 0 10px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .folder-art-label {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #fff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+      word-break: break-word;
+    }
+
+    .folder-art-count {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .folder-caption {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Section Liste des titres */
+    .section-header {
+      padding: 2px 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      margin: 0;
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      padding: 0 20px;
+    }
+
+    @keyframes rowFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--border);
+      cursor: pointer;
+      animation: rowFadeIn 0.32s var(--spring) backwards;
+      transition: opacity 0.15s ease, transform 0.2s var(--spring);
+    }
+
+    .track-row:last-child { border-bottom: none; }
+    .track-row:active { opacity: 0.65; transform: scale(0.99); }
+
+    .row-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .row-thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+    }
+
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 14px;
+      z-index: 2;
+    }
+
+    .eq-bars span {
+      width: 3px;
+      background: #fff;
+      border-radius: 2px;
+      animation: eqPulse 0.8s ease-in-out infinite alternate;
+    }
+    .eq-bars span:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bars span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes eqPulse {
+      from { height: 4px; }
+      to { height: 14px; }
+    }
+
+    .row-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row-title {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-row.active .row-title {
+      font-weight: 700;
+    }
+
+    .row-sub {
+      margin-top: 2px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .row-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), color 0.2s ease;
+    }
+
+    .row-btn:active { transform: scale(0.84); }
+    .row-btn.liked { color: var(--accent-star); }
+
+    /* Mini Player Flottant + Barre de chargement intégrée */
+    .mini-bar {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 12px);
+      left: 12px;
+      right: 12px;
+      height: 60px;
+      border-radius: 16px;
+      background: rgba(38, 38, 42, 0.84);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68);
+      padding: 0 14px 0 8px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 40;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.25s var(--spring);
+    }
+
+    .mini-bar:active { transform: scale(0.98); }
+
+    .mini-load-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      display: none;
+    }
+
+    .mini-load-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 0 2px 2px 0;
+      transition: width 0.15s linear;
+    }
+
+    .mini-art {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .mini-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mini-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-icon-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s var(--spring);
+    }
+
+    .mini-icon-btn:active { transform: scale(0.85); }
+
+    /* Vue Plein Écran Apple Music */
+    .player-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: linear-gradient(180deg, #32302e 0%, #181716 55%, #0e0e0f 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 12px) 28px calc(env(safe-area-inset-bottom) + 24px);
+      transform: translateY(105%);
+      transition: transform 0.42s var(--spring);
+      touch-action: none;
+    }
+
+    .player-sheet.open {
+      transform: translateY(0);
+    }
+
+    .player-sheet.dragging {
+      transition: none;
+    }
+
+    .grabber-zone {
+      width: 100%;
+      padding: 6px 0 14px;
+      display: flex;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .grabber {
+      width: 40px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .hero-art-wrapper {
+      width: 100%;
+      max-width: 340px;
+      margin: auto;
+      position: relative;
+    }
+
+    .hero-art {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.58);
+      transform: scale(1) translateX(0);
+      transition: transform 0.38s var(--spring), box-shadow 0.38s var(--spring), opacity 0.25s ease;
+    }
+
+    .hero-art.paused {
+      transform: scale(0.85);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .hero-art-title {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #fff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Barre de chargement dédiée pour les longs fichiers sur le lecteur plein écran */
+    .hero-loader-box {
+      margin-top: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hero-loader-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-loader-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .hero-loader-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .info-texts {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hero-title {
+      font-size: 21px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-subtitle {
+      font-size: 17px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.62);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .info-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .svg-circle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), background 0.2s ease, color 0.2s ease;
+    }
+
+    .svg-circle-btn:active { transform: scale(0.88); }
+    .svg-circle-btn.liked { color: var(--accent-star); }
+
+    .progress-block {
+      margin-top: 18px;
+    }
+
+    input[type="range"].am-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].am-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 0;
+      height: 0;
+    }
+
+    .time-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.5);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 22px 0 16px;
+    }
+
+    .transport-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      transition: transform 0.2s var(--spring);
+    }
+
+    .transport-btn:active { transform: scale(0.84); }
+
+    .bottom-tools {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 28px 0;
+    }
+
+    .tool-icon {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s var(--spring), background 0.2s ease, color 0.2s ease;
+    }
+
+    .tool-icon:active { transform: scale(0.88); }
+
+    /* Tiroir File d'attente */
+    .queue-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(14, 14, 16, 0.94);
+      backdrop-filter: blur(36px);
+      -webkit-backdrop-filter: blur(36px);
+      padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 22px);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(105%);
+      transition: transform 0.38s var(--spring);
+    }
+
+    .queue-drawer.open { transform: translateY(0); }
+
+    .queue-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 14px;
+    }
+
+    .q-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 6px;
+      border-bottom: 0.5px solid var(--border);
+      cursor: pointer;
+    }
+
+    .q-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background-size: cover;
+      background-position: center;
+      flex-shrink: 0;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 130;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: #1c1c1e;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 20px;
+      width: 100%;
+      max-width: 350px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .swatch {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 13px;
+      user-select: text;
+    }
+
+    .status-msg {
+      margin: 16px 20px;
+      padding: 18px;
+      border-radius: 16px;
+      background: #141416;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    code {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 12px;
+      user-select: all;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ÉCRAN BIBLIOTHÈQUE -->
+  <header>
+    <h1>Bibliothèque</h1>
+    <div class="header-btns">
+      <button class="connect-pill" id="authBtn" onclick="handleAuth()">Connexion Drive</button>
+      <button class="circle-btn" title="Configuration" onclick="openConfigModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Carrousel : Tous + Titres likés + Dossiers Drive -->
+  <div class="folders-row" id="foldersRow"></div>
+
+  <!-- Section Liste des titres -->
+  <div class="section-header">
+    <h2 class="section-title" id="sectionTitle">Ajouts récents</h2>
+    <span class="section-sub" id="totalCount"></span>
+  </div>
+
+  <div id="status" class="status-msg"></div>
+  <div class="track-list" id="recentList"></div>
+
+  <!-- MINI PLAYER FLOTTANT AVEC BARRE DE CHARGEMENT + PREVIEW DURÉE -->
+  <div class="mini-bar" id="miniBar" onclick="openPlayerSheet()">
+    <div class="mini-art" id="miniArt"></div>
+    <div class="mini-meta">
+      <div class="mini-title" id="miniTitle">—</div>
+      <div class="mini-sub" id="miniSub">MAAT</div>
+    </div>
+    <div class="mini-actions" onclick="event.stopPropagation()">
+      <button class="mini-icon-btn" id="miniPlayBtn" onclick="togglePlay()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="mini-icon-btn" onclick="playNext()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+      </button>
+    </div>
+    <div class="mini-load-track" id="miniLoadTrack">
+      <div class="mini-load-fill" id="miniLoadFill"></div>
+    </div>
+  </div>
+
+  <!-- VUE LECTURE PLEIN ÉCRAN -->
+  <div class="player-sheet" id="playerSheet">
+    <div class="grabber-zone" onclick="closePlayerSheet()">
+      <div class="grabber"></div>
+    </div>
+
+    <div class="hero-art-wrapper">
+      <div class="hero-art" id="heroArt">
+        <div class="hero-art-title" id="heroArtTitle"></div>
+      </div>
+    </div>
+
+    <div>
+      <!-- Barre de chargement temps réel pour les fichiers longs -->
+      <div class="hero-loader-box" id="heroLoaderBox">
+        <div class="hero-loader-top">
+          <span id="heroLoaderLabel">Chargement du titre...</span>
+          <span id="heroLoaderPct">0%</span>
+        </div>
+        <div class="hero-loader-bar">
+          <div class="hero-loader-fill" id="heroLoaderFill"></div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-texts">
+          <div class="hero-title" id="heroTitle">—</div>
+          <div class="hero-subtitle" id="heroSubtitle">MAAT</div>
+        </div>
+        <div class="info-actions">
+          <button class="svg-circle-btn" id="favBtn" onclick="toggleFavorite(currentTrackId)" title="Liker ce titre">
+            <svg id="favIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </button>
+          <button class="svg-circle-btn" onclick="openCoverModal(event, currentTrackId)" title="Options">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-block">
+        <input type="range" class="am-slider" id="seekSlider" value="0" min="0" max="100" step="0.1" oninput="seekAudio(this.value)" />
+        <div class="time-labels">
+          <span id="timeElapsed">0:00</span>
+          <span class="badge-pill" id="folderPill">PLAYER APP</span>
+          <span id="timeRemaining">-0:00</span>
+        </div>
+      </div>
+
+      <div class="transport-row">
+        <button class="transport-btn" title="Titre précédent" onclick="playPrev()">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="transport-btn" title="Reculer 30s" onclick="skip(-30)">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+        </button>
+        <button class="transport-btn" id="heroPlayBtn" onclick="togglePlay()">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="transport-btn" title="Avancer 30s" onclick="skip(30)">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+        </button>
+        <button class="transport-btn" title="Titre suivant" onclick="playNext()">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
+
+      <div class="bottom-tools">
+        <button class="tool-icon" onclick="openCoverModal(event, currentTrackId)" title="Pochette">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </button>
+        <button class="tool-icon" onclick="closePlayerSheet()" title="Bibliothèque">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <button class="tool-icon" onclick="toggleQueueDrawer()" title="À suivre">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIROIR À SUIVRE -->
+  <div class="queue-drawer" id="queueDrawer">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0; font-size:20px;">À suivre</h3>
+      <button class="connect-pill" onclick="toggleQueueDrawer()">Fermer</button>
+    </div>
+    <div class="queue-scroll" id="queueScroll"></div>
+  </div>
+
+  <!-- MODAL POCHETTE -->
+  <div class="modal" id="coverModal">
+    <div class="modal-card">
+      <div style="font-weight:700; font-size:17px;">Pochette du titre</div>
+      <div class="swatches" id="swatches"></div>
+      <label class="connect-pill" style="text-align:center; padding:11px;">
+        Importer une photo
+        <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverImage(event)" />
+      </label>
+      <button class="connect-pill" style="padding:11px;" onclick="closeModal('coverModal')">Fermer</button>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIG CLIENT ID -->
+  <div class="modal" id="configModal">
+    <div class="modal-card">
+      <div style="font-weight:700; font-size:17px;">Configuration Google Drive</div>
+      <div style="font-size:12px; color:var(--text-secondary);">
+        ID client OAuth Web (<code>.apps.googleusercontent.com</code>) :
+      </div>
+      <input type="text" id="clientIdInput" class="input-box" placeholder="123456789-xxxx.apps.googleusercontent.com" />
+      <div style="font-size:12px; color:var(--text-secondary);">
+        Origine active à autoriser :<br>
+        <code id="originDisplay"></code>
+      </div>
+      <button class="connect-pill" style="background:#fff; color:#000; padding:11px;" onclick="saveClientIdFromModal()">Enregistrer</button>
+      <button class="connect-pill" style="padding:11px;" onclick="closeModal('configModal')">Fermer</button>
+    </div>
+  </div>
+
+  <audio id="audio" preload="auto" playsinline></audio>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      collection,
+      getDocs,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const res = await fetch("/__/firebase/init.json");
+    if (!res.ok) {
+      throw new Error("Impossible de charger la configuration Firebase.");
+    }
+    const firebaseConfig = await res.json();
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const db = getFirestore(firebaseApp);
+
+    window.playerCloud = {
+      async syncUser(user) {
+        if (!user || !user.permissionId) return;
+        const userId = String(user.permissionId).slice(0, 128);
+        const payload = { updatedAt: serverTimestamp() };
+        if (user.displayName) payload.displayName = String(user.displayName).slice(0, 128);
+        if (user.emailAddress) payload.email = String(user.emailAddress).slice(0, 256);
+        await setDoc(doc(db, "users", userId), payload, { merge: true });
+      },
+
+      async loadAllTracks(userId) {
+        if (!userId) return [];
+        const snap = await getDocs(collection(db, "users", String(userId).slice(0, 128), "tracks"));
+        const out = [];
+        snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+        return out;
+      },
+
+      async saveTrack(userId, trackId, patch) {
+        if (!userId || !trackId) return;
+        const clean = { updatedAt: serverTimestamp() };
+        if (typeof patch.liked === "boolean") clean.liked = patch.liked;
+        if (typeof patch.duration === "number" && !isNaN(patch.duration) && patch.duration >= 0 && patch.duration <= 86400) {
+          clean.duration = Math.round(patch.duration);
+        }
+        if (
+          patch.cover &&
+          (patch.cover.type === "gradient" || patch.cover.type === "image") &&
+          typeof patch.cover.value === "string" &&
+          patch.cover.value.length <= 300000
+        ) {
+          clean.cover = { type: patch.cover.type, value: patch.cover.value };
+        }
+        await setDoc(
+          doc(db, "users", String(userId).slice(0, 128), "tracks", String(trackId).slice(0, 128)),
+          clean,
+          { merge: true }
+        );
+      }
+    };
+  </script>
+
+  <script>
+    const HARDCODED_CLIENT_ID = "TON_CLIENT_ID_ICI";
+    const ROOT_FOLDER_NAME = "PLAYER APP";
+    const SCOPES = "https://www.googleapis.com/auth/drive.readonly";
+
+    const COVER_PALETTES = [
+      { css: "linear-gradient(135deg, #2c2c2e 0%, #1c1c1e 100%)", c1: "#2c2c2e", c2: "#1c1c1e" },
+      { css: "linear-gradient(135deg, #fa2d48 0%, #5e5ce6 100%)", c1: "#fa2d48", c2: "#5e5ce6" },
+      { css: "linear-gradient(135deg, #30d158 0%, #0a84ff 100%)", c1: "#30d158", c2: "#0a84ff" },
+      { css: "linear-gradient(135deg, #ff9f0a 0%, #ff375f 100%)", c1: "#ff9f0a", c2: "#ff375f" },
+      { css: "linear-gradient(135deg, #bf5af2 0%, #32ade6 100%)", c1: "#bf5af2", c2: "#32ade6" },
+      { css: "linear-gradient(135deg, #00c7be 0%, #5856d6 100%)", c1: "#00c7be", c2: "#5856d6" },
+      { css: "linear-gradient(135deg, #ff453a 0%, #ff9f0a 100%)", c1: "#ff453a", c2: "#ff9f0a" },
+      { css: "linear-gradient(135deg, #64d2ff 0%, #0a84ff 100%)", c1: "#64d2ff", c2: "#0a84ff" }
+    ];
+
+    const HERO_PLAY = `<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+    const HERO_PAUSE = `<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+    const MINI_PLAY = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+    const MINI_PAUSE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+
+    let tokenClient = null;
+    let accessToken = null;
+    let allTracks = [];
+    let folders = [];
+    let selectedView = "ALL";
+    let currentTrackId = null;
+    let editingTrackId = null;
+    let activeAbortController = null;
+    let silentRefreshRequested = false;
+    let currentUserId = localStorage.getItem("maat_drive_user_id") || null;
+
+    // Cache mémoire des Blobs déjà téléchargés (jusqu'à 4 titres longs pour relecture instantanée)
+    const audioBlobCache = new Map();
+
+    const audio = document.getElementById("audio");
+    const statusEl = document.getElementById("status");
+
+    function isLiked(trackId) {
+      return localStorage.getItem("fav_" + trackId) === "1";
+    }
+
+    function getCachedDuration(trackId) {
+      const val = Number(localStorage.getItem("dur_" + trackId) || "0");
+      return val > 0 ? val : 0;
+    }
+
+    function saveCachedDuration(trackId, sec) {
+      if (sec && !isNaN(sec) && sec > 0) {
+        const rounded = Math.round(sec);
+        localStorage.setItem("dur_" + trackId, String(rounded));
+        syncTrackToCloud(trackId, { duration: rounded });
+      }
+    }
+
+    function syncTrackToCloud(trackId, patch) {
+      if (!currentUserId || !window.playerCloud) return;
+      window.playerCloud.saveTrack(currentUserId, trackId, patch).catch((err) => {
+        console.warn("Firestore sync error:", err);
+      });
+    }
+
+    async function syncLibraryWithFirestore() {
+      if (!window.playerCloud) return;
+      try {
+        const about = await driveFetch("https://www.googleapis.com/drive/v3/about?fields=user(permissionId,displayName,emailAddress)");
+        if (!about || !about.user || !about.user.permissionId) return;
+        currentUserId = String(about.user.permissionId);
+        localStorage.setItem("maat_drive_user_id", currentUserId);
+
+        await window.playerCloud.syncUser(about.user);
+        const cloudTracks = await window.playerCloud.loadAllTracks(currentUserId);
+        const cloudMap = new Map(cloudTracks.map((t) => [t.id, t]));
+
+        cloudTracks.forEach((ct) => {
+          if (typeof ct.liked === "boolean") {
+            localStorage.setItem("fav_" + ct.id, ct.liked ? "1" : "0");
+          }
+          if (typeof ct.duration === "number" && ct.duration > 0) {
+            localStorage.setItem("dur_" + ct.id, String(Math.round(ct.duration)));
+          }
+          if (ct.cover && ct.cover.type && ct.cover.value) {
+            localStorage.setItem("cover_" + ct.id, JSON.stringify(ct.cover));
+          }
+        });
+
+        // Migre vers Firestore les préférences locales pas encore enregistrées dans le cloud
+        allTracks.forEach((t) => {
+          if (cloudMap.has(t.id)) return;
+          const patch = {};
+          const fav = localStorage.getItem("fav_" + t.id);
+          if (fav === "1") patch.liked = true;
+          const dur = Number(localStorage.getItem("dur_" + t.id) || "0");
+          if (dur > 0) patch.duration = Math.round(dur);
+          const cov = JSON.parse(localStorage.getItem("cover_" + t.id) || "null");
+          if (cov && cov.type && cov.value) patch.cover = cov;
+          if (Object.keys(patch).length > 0) {
+            syncTrackToCloud(t.id, patch);
+          }
+        });
+
+        renderFoldersRow();
+        renderRecentList();
+        renderQueue();
+        updateHeroFavIcon();
+      } catch (err) {
+        console.warn("Firestore initial sync skipped:", err);
+      }
+    }
+
+    // Estime la durée depuis la taille en octets (~192 kbps moyen) si pas encore lue
+    function getPreviewDurationText(track) {
+      const cached = getCachedDuration(track.id);
+      if (cached > 0) return fmt(cached);
+      if (track.rawSize > 0) {
+        const estSec = Math.round(track.rawSize / 24000);
+        return "~" + fmt(estSec);
+      }
+      return "";
+    }
+
+    function saveToken(token, expiresInSec = 3500) {
+      accessToken = token;
+      const expiry = Date.now() + expiresInSec * 1000;
+      localStorage.setItem("maat_drive_token", token);
+      localStorage.setItem("maat_drive_token_exp", String(expiry));
+      document.getElementById("authBtn").textContent = "Actualiser";
+    }
+
+    function restoreSavedToken() {
+      const token = localStorage.getItem("maat_drive_token");
+      const exp = Number(localStorage.getItem("maat_drive_token_exp") || "0");
+      if (token && Date.now() < exp - 60000) {
+        accessToken = token;
+        document.getElementById("authBtn").textContent = "Actualiser";
+        return true;
+      }
+      return false;
+    }
+
+    function clearSavedToken() {
+      accessToken = null;
+      localStorage.removeItem("maat_drive_token");
+      localStorage.removeItem("maat_drive_token_exp");
+      document.getElementById("authBtn").textContent = "Connexion Drive";
+    }
+
+    function generateAppleTouchIcon() {
+      const c = document.createElement("canvas");
+      c.width = 180;
+      c.height = 180;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, 180, 180);
+
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fillRect(48, 76, 9, 28);
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.fillRect(64, 62, 9, 56);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(84, 56);
+      ctx.lineTo(134, 90);
+      ctx.lineTo(84, 124);
+      ctx.closePath();
+      ctx.fill();
+
+      document.getElementById("appleTouchIcon").href = c.toDataURL("image/png");
+    }
+
+    function buildLockScreenArtworkDataUrl(track) {
+      const saved = JSON.parse(localStorage.getItem("cover_" + track.id) || "null");
+      if (saved && saved.type === "image") return saved.value;
+
+      const palette = COVER_PALETTES.find(p => saved && saved.value === p.css) || track.palette;
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, palette.c1);
+      grad.addColorStop(1, palette.c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+      ctx.font = "700 22px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(track.folder.toUpperCase(), 42, 68);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 48px -apple-system, BlinkMacSystemFont, sans-serif";
+      const words = track.title.split(" ");
+      const lines = [];
+      let currentLine = "";
+
+      words.forEach(word => {
+        const test = currentLine ? currentLine + " " + word : word;
+        if (ctx.measureText(test).width > 425 && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = test;
+        }
+      });
+      if (currentLine) lines.push(currentLine);
+
+      const lineHeight = 58;
+      let startY = 456 - (lines.length - 1) * lineHeight;
+      lines.slice(0, 4).forEach((line, idx) => {
+        ctx.fillText(line, 42, startY + idx * lineHeight);
+      });
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function updateMediaSession(track) {
+      if (!("mediaSession" in navigator)) return;
+      const artworkUrl = buildLockScreenArtworkDataUrl(track);
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: "MAAT",
+        album: track.folder,
+        artwork: [{ src: artworkUrl, sizes: "512x512", type: "image/png" }]
+      });
+      navigator.mediaSession.setActionHandler("play", () => { audio.play(); syncPlayButtons(); });
+      navigator.mediaSession.setActionHandler("pause", () => { audio.pause(); syncPlayButtons(); });
+      navigator.mediaSession.setActionHandler("previoustrack", () => playPrev());
+      navigator.mediaSession.setActionHandler("nexttrack", () => playNext());
+      navigator.mediaSession.setActionHandler("seekbackward", () => skip(-30));
+      navigator.mediaSession.setActionHandler("seekforward", () => skip(30));
+    }
+
+    function getClientId() {
+      const saved = (localStorage.getItem("maat_google_client_id") || "").trim();
+      if (isClientIdValid(saved)) return saved;
+      return HARDCODED_CLIENT_ID.trim();
+    }
+
+    function isClientIdValid(id) {
+      return typeof id === "string" && id.endsWith(".apps.googleusercontent.com") && !id.includes("TON_CLIENT_ID");
+    }
+
+    function setStatus(html) {
+      statusEl.style.display = "block";
+      statusEl.innerHTML = html;
+    }
+
+    function initSwatches() {
+      const box = document.getElementById("swatches");
+      box.innerHTML = "";
+      COVER_PALETTES.forEach(p => {
+        const d = document.createElement("div");
+        d.className = "swatch";
+        d.style.background = p.css;
+        d.onclick = () => saveCustomCover(editingTrackId, { type: "gradient", value: p.css });
+        box.appendChild(d);
+      });
+    }
+
+    function openConfigModal() {
+      document.getElementById("originDisplay").textContent = window.location.origin;
+      const cur = getClientId();
+      document.getElementById("clientIdInput").value = isClientIdValid(cur) ? cur : "";
+      document.getElementById("configModal").style.display = "flex";
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = "none";
+    }
+
+    function saveClientIdFromModal() {
+      const val = document.getElementById("clientIdInput").value.trim();
+      if (!isClientIdValid(val)) {
+        alert("Le Client ID doit se terminer par .apps.googleusercontent.com");
+        return;
+      }
+      localStorage.setItem("maat_google_client_id", val);
+      tokenClient = null;
+      closeModal("configModal");
+      setStatus("Client ID enregistré. Clique sur <strong>Connexion Drive</strong>.");
+    }
+
+    function setupOAuth() {
+      const clientId = getClientId();
+      if (!isClientIdValid(clientId)) return false;
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return false;
+
+      if (!tokenClient) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: SCOPES,
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              saveToken(resp.access_token, Number(resp.expires_in || 3500));
+              loadDriveLibrary();
+            } else if (silentRefreshRequested) {
+              silentRefreshRequested = false;
+              setStatus("Session expirée. Clique sur <strong>Connexion Drive</strong>.");
+            }
+          },
+          error_callback: () => {
+            if (silentRefreshRequested) {
+              silentRefreshRequested = false;
+              setStatus("Clique sur <strong>Connexion Drive</strong> pour actualiser la session.");
+            }
+          }
+        });
+      }
+      return true;
+    }
+
+    function initPlayerTouchGestures() {
+      const sheet = document.getElementById("playerSheet");
+      const heroArt = document.getElementById("heroArt");
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let deltaY = 0;
+      let gestureAxis = null;
+
+      sheet.addEventListener("touchstart", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.closest("button")) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        deltaX = 0;
+        deltaY = 0;
+        gestureAxis = null;
+        sheet.classList.add("dragging");
+      }, { passive: true });
+
+      sheet.addEventListener("touchmove", (e) => {
+        if (startX === 0 && startY === 0) return;
+        deltaX = e.touches[0].clientX - startX;
+        deltaY = e.touches[0].clientY - startY;
+
+        if (!gestureAxis && (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10)) {
+          gestureAxis = Math.abs(deltaY) > Math.abs(deltaX) ? "Y" : "X";
+        }
+
+        if (gestureAxis === "Y" && deltaY > 0) {
+          sheet.style.transform = `translateY(${deltaY}px)`;
+        } else if (gestureAxis === "X") {
+          const dampedX = deltaX * 0.45;
+          heroArt.style.transition = "none";
+          heroArt.style.transform = `translateX(${dampedX}px) scale(${audio.paused ? 0.85 : 1})`;
+        }
+      }, { passive: true });
+
+      sheet.addEventListener("touchend", () => {
+        sheet.classList.remove("dragging");
+        heroArt.style.transition = "";
+
+        if (gestureAxis === "Y") {
+          sheet.style.transform = "";
+          if (deltaY > 110) closePlayerSheet();
+        } else if (gestureAxis === "X") {
+          heroArt.style.transform = "";
+          if (deltaX < -65) playNext();
+          else if (deltaX > 65) playPrev();
+        }
+
+        startX = 0;
+        startY = 0;
+        gestureAxis = null;
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      generateAppleTouchIcon();
+      initSwatches();
+      initPlayerTouchGestures();
+
+      if (!isClientIdValid(getClientId())) {
+        setStatus("Clique sur <strong>•••</strong> en haut à droite pour coller ton Client ID.");
+        return;
+      }
+
+      if (restoreSavedToken()) {
+        loadDriveLibrary();
+      } else {
+        setStatus("Connexion automatique...");
+        const waitGsi = setInterval(() => {
+          if (setupOAuth()) {
+            clearInterval(waitGsi);
+            silentRefreshRequested = true;
+            tokenClient.requestAccessToken({ prompt: "" });
+          }
+        }, 300);
+        setTimeout(() => clearInterval(waitGsi), 4000);
+      }
+    });
+
+    function handleAuth() {
+      if (!setupOAuth()) {
+        openConfigModal();
+        return;
+      }
+      silentRefreshRequested = false;
+      tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+    }
+
+    async function driveFetch(url) {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (res.status === 401) {
+        clearSavedToken();
+        throw new Error("Session expirée. Clique sur Connexion Drive.");
+      }
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      return data;
+    }
+
+    async function loadDriveLibrary() {
+      try {
+        setStatus(`Synchronisation avec <strong>${ROOT_FOLDER_NAME}</strong>...`);
+
+        const rootRes = await driveFetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name = '${ROOT_FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`)}&fields=files(id,name)`
+        );
+
+        if (!rootRes.files || rootRes.files.length === 0) {
+          setStatus(`Dossier <strong>${ROOT_FOLDER_NAME}</strong> introuvable sur ton Google Drive.`);
+          return;
+        }
+
+        const rootId = rootRes.files[0].id;
+        const subRes = await driveFetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${rootId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`)}&orderBy=name&fields=files(id,name)`
+        );
+
+        const folderMap = { [rootId]: ROOT_FOLDER_NAME };
+        folders = (subRes.files || []).map((f, i) => {
+          const name = f.name.trim();
+          folderMap[f.id] = name;
+          return { id: f.id, name, gradient: COVER_PALETTES[(i + 1) % COVER_PALETTES.length].css };
+        });
+
+        const parentQuery = Object.keys(folderMap).map(id => `'${id}' in parents`).join(" or ");
+        const audioQuery = `(${parentQuery}) and mimeType != 'application/vnd.google-apps.folder' and (mimeType contains 'audio/' or name contains '.mp3' or name contains '.wav' or name contains '.m4a' or name contains '.aac' or name contains '.flac') and trashed = false`;
+
+        const audioRes = await driveFetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(audioQuery)}&orderBy=createdTime desc&fields=files(id,name,size,mimeType,parents,createdTime)`
+        );
+
+        allTracks = (audioRes.files || [])
+          .filter(file => file.mimeType !== "application/vnd.google-apps.folder")
+          .map((file, idx) => {
+            const palette = COVER_PALETTES[(idx + 1) % COVER_PALETTES.length];
+            const rawSize = Number(file.size || 0);
+            return {
+              id: file.id,
+              title: file.name.replace(/\.[^/.]+$/, ""),
+              folder: (file.parents && folderMap[file.parents[0]]) || ROOT_FOLDER_NAME,
+              rawSize,
+              size: rawSize ? (rawSize / (1024 * 1024)).toFixed(0) + " Mo" : "",
+              palette,
+              defaultGradient: palette.css
+            };
+          });
+
+        renderFoldersRow();
+        renderRecentList();
+        renderQueue();
+
+        syncLibraryWithFirestore();
+
+        if (allTracks.length === 0) {
+          setStatus(`Aucun fichier audio dans <strong>${ROOT_FOLDER_NAME}</strong>.`);
+        } else {
+          statusEl.style.display = "none";
+        }
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    function renderFoldersRow() {
+      const row = document.getElementById("foldersRow");
+      row.innerHTML = "";
+
+      const allTile = document.createElement("div");
+      allTile.className = "folder-tile" + (selectedView === "ALL" ? " active" : "");
+      allTile.onclick = () => { selectedView = "ALL"; renderFoldersRow(); renderRecentList(); };
+      allTile.innerHTML = `
+        <div class="folder-art" style="background: linear-gradient(135deg, #2c2c2e 0%, #0a0a0c 100%);">
+          <div class="folder-art-label">Tous les titres</div>
+          <div class="folder-art-count">${allTracks.length} titre${allTracks.length > 1 ? "s" : ""}</div>
+        </div>
+        <div class="folder-caption">Tous</div>
+      `;
+      row.appendChild(allTile);
+
+      const likedCount = allTracks.filter(t => isLiked(t.id)).length;
+      const likedTile = document.createElement("div");
+      likedTile.className = "folder-tile" + (selectedView === "LIKED" ? " active" : "");
+      likedTile.onclick = () => { selectedView = "LIKED"; renderFoldersRow(); renderRecentList(); };
+      likedTile.innerHTML = `
+        <div class="folder-art liked-card">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="#fa2d48" stroke="none">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div class="folder-caption">Titres likés (${likedCount})</div>
+      `;
+      row.appendChild(likedTile);
+
+      folders.forEach(folder => {
+        const count = allTracks.filter(t => t.folder.toLowerCase() === folder.name.toLowerCase()).length;
+        const tile = document.createElement("div");
+        tile.className = "folder-tile" + (selectedView === folder.name ? " active" : "");
+        tile.onclick = () => { selectedView = folder.name; renderFoldersRow(); renderRecentList(); };
+        tile.innerHTML = `
+          <div class="folder-art" style="background: ${folder.gradient};">
+            <div class="folder-art-label">${folder.name}</div>
+            <div class="folder-art-count">${count} titre${count > 1 ? "s" : ""}</div>
+          </div>
+          <div class="folder-caption">${folder.name}</div>
+        `;
+        row.appendChild(tile);
+      });
+    }
+
+    function getDisplayedTracks() {
+      if (selectedView === "ALL") return allTracks;
+      if (selectedView === "LIKED") return allTracks.filter(t => isLiked(t.id));
+      return allTracks.filter(t => t.folder.toLowerCase() === selectedView.toLowerCase());
+    }
+
+    function getCoverStyle(track) {
+      const saved = JSON.parse(localStorage.getItem("cover_" + track.id) || "null");
+      if (saved && saved.type === "image") {
+        return { style: `background-image: url('${saved.value}')`, hasImage: true };
+      }
+      const grad = (saved && saved.value) || track.defaultGradient;
+      return { style: `background: ${grad}`, hasImage: false };
+    }
+
+    function renderRecentList() {
+      const container = document.getElementById("recentList");
+      container.innerHTML = "";
+      const list = getDisplayedTracks();
+
+      const titleEl = document.getElementById("sectionTitle");
+      if (selectedView === "ALL") titleEl.textContent = "Ajouts récents";
+      else if (selectedView === "LIKED") titleEl.textContent = "Titres likés";
+      else titleEl.textContent = selectedView;
+
+      document.getElementById("totalCount").textContent = `${list.length} titre${list.length > 1 ? "s" : ""}`;
+
+      if (selectedView === "LIKED" && list.length === 0 && allTracks.length > 0) {
+        container.innerHTML = `<div class="status-msg" style="margin:12px 0;">Aucun titre liké pour l'instant. Appuie sur l'étoile d'un titre pour l'ajouter ici.</div>`;
+        return;
+      }
+
+      list.forEach((track, i) => {
+        const cover = getCoverStyle(track);
+        const isCurrent = track.id === currentTrackId;
+        const liked = isLiked(track.id);
+        const durPreview = getPreviewDurationText(track);
+        const metaParts = [track.folder, durPreview, track.size].filter(Boolean).join(" • ");
+
+        const row = document.createElement("div");
+        row.className = "track-row" + (isCurrent ? " active" : "");
+        row.style.animationDelay = `${Math.min(i * 0.03, 0.3)}s`;
+        row.onclick = () => playTrack(track);
+
+        row.innerHTML = `
+          <div class="row-thumb" style="${cover.style}">
+            ${isCurrent && !audio.paused ? `<div class="eq-bars"><span></span><span></span><span></span></div>` : ""}
+          </div>
+          <div class="row-info">
+            <div class="row-title">${track.title}</div>
+            <div class="row-sub">${metaParts}</div>
+          </div>
+          <div class="row-actions">
+            <button class="row-btn ${liked ? "liked" : ""}" onclick="toggleFavorite('${track.id}', event)" title="Liker">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </button>
+            <button class="row-btn" onclick="openCoverModal(event, '${track.id}')" title="Pochette">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+              </svg>
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function getUpNext() {
+      const list = getDisplayedTracks();
+      const idx = list.findIndex(t => t.id === currentTrackId);
+      if (idx === -1) return list;
+      return [...list.slice(idx + 1), ...list.slice(0, idx)];
+    }
+
+    function renderQueue() {
+      const box = document.getElementById("queueScroll");
+      box.innerHTML = "";
+      getUpNext().forEach(track => {
+        const cover = getCoverStyle(track);
+        const durPreview = getPreviewDurationText(track);
+        const metaParts = [track.folder, durPreview, track.size].filter(Boolean).join(" • ");
+        const row = document.createElement("div");
+        row.className = "q-row";
+        row.onclick = () => { playTrack(track); toggleQueueDrawer(); };
+        row.innerHTML = `
+          <div class="q-thumb" style="${cover.style}"></div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:15px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${track.title}</div>
+            <div style="font-size:12px; color:var(--text-secondary);">${metaParts}</div>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function openPlayerSheet() {
+      const sheet = document.getElementById("playerSheet");
+      sheet.style.transform = "";
+      sheet.classList.add("open");
+    }
+
+    function closePlayerSheet() {
+      const sheet = document.getElementById("playerSheet");
+      sheet.style.transform = "";
+      sheet.classList.remove("open");
+    }
+
+    function toggleQueueDrawer() {
+      renderQueue();
+      document.getElementById("queueDrawer").classList.toggle("open");
+    }
+
+    function updateHeroFavIcon() {
+      if (!currentTrackId) return;
+      const liked = isLiked(currentTrackId);
+      const btn = document.getElementById("favBtn");
+      const icon = document.getElementById("favIcon");
+      btn.classList.toggle("liked", liked);
+      icon.setAttribute("fill", liked ? "currentColor" : "none");
+    }
+
+    function toggleFavorite(trackId, e) {
+      if (e) e.stopPropagation();
+      const id = trackId || currentTrackId;
+      if (!id) return;
+      const key = "fav_" + id;
+      const next = isLiked(id) ? "0" : "1";
+      localStorage.setItem(key, next);
+      syncTrackToCloud(id, { liked: next === "1" });
+      updateHeroFavIcon();
+      renderFoldersRow();
+      renderRecentList();
+    }
+
+    // Gestion visuelle de la barre de téléchargement
+    function showLoadingProgress(pct, loadedBytes, totalBytes) {
+      const miniTrack = document.getElementById("miniLoadTrack");
+      const miniFill = document.getElementById("miniLoadFill");
+      const heroBox = document.getElementById("heroLoaderBox");
+      const heroFill = document.getElementById("heroLoaderFill");
+      const heroPct = document.getElementById("heroLoaderPct");
+      const heroLabel = document.getElementById("heroLoaderLabel");
+
+      miniTrack.style.display = "block";
+      miniFill.style.width = pct + "%";
+
+      heroBox.style.display = "flex";
+      heroFill.style.width = pct + "%";
+      heroPct.textContent = pct + "%";
+
+      const loadedMo = (loadedBytes / (1024 * 1024)).toFixed(1);
+      const totalMo = totalBytes ? (totalBytes / (1024 * 1024)).toFixed(1) : "?";
+      heroLabel.textContent = `Téléchargement (${loadedMo} / ${totalMo} Mo)`;
+      document.getElementById("miniSub").textContent = `Chargement ${pct}% (${loadedMo}/${totalMo} Mo)`;
+    }
+
+    function hideLoadingProgress(track) {
+      document.getElementById("miniLoadTrack").style.display = "none";
+      document.getElementById("miniLoadFill").style.width = "0%";
+      document.getElementById("heroLoaderBox").style.display = "none";
+      document.getElementById("heroLoaderFill").style.width = "0%";
+
+      const durText = getPreviewDurationText(track);
+      document.getElementById("miniSub").textContent = durText ? `${track.folder} • ${durText}` : track.folder;
+    }
+
+    // Téléchargement optimisé en flux (ReadableStream) avec pourcentage réel + mise en cache mémoire
+    async function downloadTrackWithProgress(track, signal) {
+      if (audioBlobCache.has(track.id)) {
+        return audioBlobCache.get(track.id);
+      }
+
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${track.id}?alt=media`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal
+      });
+
+      if (!res.ok) throw new Error("Erreur audio (" + res.status + ")");
+
+      const totalBytes = Number(res.headers.get("Content-Length") || track.rawSize || 0);
+      const reader = res.body.getReader();
+      const chunks = [];
+      let receivedBytes = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        receivedBytes += value.length;
+
+        const pct = totalBytes > 0 ? Math.min(99, Math.round((receivedBytes / totalBytes) * 100)) : 50;
+        showLoadingProgress(pct, receivedBytes, totalBytes);
+      }
+
+      showLoadingProgress(100, receivedBytes, totalBytes || receivedBytes);
+
+      const mime = res.headers.get("Content-Type") || "audio/mpeg";
+      const blob = new Blob(chunks, { type: mime });
+      const blobUrl = URL.createObjectURL(blob);
+
+      // Garde les 4 derniers fichiers en cache mémoire pour lecture instantanée
+      if (audioBlobCache.size >= 4) {
+        const oldestKey = audioBlobCache.keys().next().value;
+        URL.revokeObjectURL(audioBlobCache.get(oldestKey));
+        audioBlobCache.delete(oldestKey);
+      }
+      audioBlobCache.set(track.id, blobUrl);
+      return blobUrl;
+    }
+
+    async function playTrack(track) {
+      // Annule immédiatement un éventuel téléchargement en cours si l'utilisateur change de son
+      if (activeAbortController) {
+        activeAbortController.abort();
+      }
+      activeAbortController = new AbortController();
+      const signal = activeAbortController.signal;
+
+      currentTrackId = track.id;
+      updateHeroFavIcon();
+      renderRecentList();
+      renderQueue();
+
+      // Prévisualisation immédiate du temps estimé ou réel avant même la fin du téléchargement
+      const previewDur = getPreviewDurationText(track);
+      document.getElementById("miniBar").style.display = "flex";
+      document.getElementById("miniTitle").textContent = track.title;
+      document.getElementById("miniSub").textContent = previewDur
+        ? `Préparation • ${previewDur}`
+        : "Préparation...";
+
+      document.getElementById("heroTitle").textContent = track.title;
+      document.getElementById("heroSubtitle").textContent = previewDur
+        ? `MAAT • ${track.folder} (${previewDur})`
+        : `MAAT • ${track.folder}`;
+      document.getElementById("folderPill").textContent = previewDur
+        ? `${track.folder} • ${previewDur}`
+        : track.folder;
+      document.getElementById("timeElapsed").textContent = "0:00";
+      document.getElementById("timeRemaining").textContent = previewDur ? `-${previewDur}` : "-0:00";
+
+      const cover = getCoverStyle(track);
+      document.getElementById("miniArt").style = cover.style;
+      document.getElementById("heroArt").style = cover.style;
+      document.getElementById("heroArtTitle").textContent = cover.hasImage ? "" : track.title;
+
+      // Réinitialise la barre de lecture pendant le chargement
+      const slider = document.getElementById("seekSlider");
+      slider.value = 0;
+      slider.style.background = "rgba(255,255,255,0.22)";
+
+      try {
+        if (!audioBlobCache.has(track.id)) {
+          showLoadingProgress(1, 0, track.rawSize);
+        }
+
+        const blobUrl = await downloadTrackWithProgress(track, signal);
+        if (signal.aborted) return;
+
+        audio.src = blobUrl;
+        await audio.play();
+
+        hideLoadingProgress(track);
+        syncPlayButtons();
+        updateMediaSession(track);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        hideLoadingProgress(track);
+        document.getElementById("miniSub").textContent = "Erreur de chargement";
+        alert(err.message);
+      }
+    }
+
+    // Dès que les vraies métadonnées audio sont prêtes, on sauvegarde et affiche la durée exacte à la seconde près
+    audio.onloadedmetadata = () => {
+      if (!audio.duration || !currentTrackId) return;
+      saveCachedDuration(currentTrackId, audio.duration);
+      const track = allTracks.find(t => t.id === currentTrackId);
+      if (track) {
+        const exactDur = fmt(audio.duration);
+        document.getElementById("heroSubtitle").textContent = `MAAT • ${track.folder} (${exactDur})`;
+        document.getElementById("folderPill").textContent = `${track.folder} • ${exactDur}`;
+        document.getElementById("miniSub").textContent = `${track.folder} • ${exactDur}`;
+        renderRecentList();
+      }
+    };
+
+    function playNext() {
+      const list = getDisplayedTracks();
+      if (list.length === 0) return;
+      const idx = list.findIndex(t => t.id === currentTrackId);
+      const nextTrack = list[(idx + 1) % list.length];
+      playTrack(nextTrack);
+    }
+
+    function playPrev() {
+      if (audio.currentTime > 4) {
+        audio.currentTime = 0;
+        return;
+      }
+      const list = getDisplayedTracks();
+      if (list.length === 0) return;
+      const idx = list.findIndex(t => t.id === currentTrackId);
+      const prevTrack = list[(idx - 1 + list.length) % list.length];
+      playTrack(prevTrack);
+    }
+
+    function togglePlay() {
+      if (audio.paused) audio.play();
+      else audio.pause();
+      syncPlayButtons();
+    }
+
+    function syncPlayButtons() {
+      document.getElementById("miniPlayBtn").innerHTML = audio.paused ? MINI_PLAY : MINI_PAUSE;
+      document.getElementById("heroPlayBtn").innerHTML = audio.paused ? HERO_PLAY : HERO_PAUSE;
+      document.getElementById("heroArt").classList.toggle("paused", audio.paused);
+      renderRecentList();
+    }
+
+    function skip(sec) {
+      if (!audio.duration) return;
+      audio.currentTime = Math.min(Math.max(0, audio.currentTime + sec), audio.duration);
+    }
+
+    function seekAudio(pct) {
+      if (!audio.duration) return;
+      audio.currentTime = (pct / 100) * audio.duration;
+    }
+
+    function fmt(sec) {
+      if (!sec || isNaN(sec)) return "0:00";
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      return h > 0
+        ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+        : `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    audio.ontimeupdate = () => {
+      if (!audio.duration) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      const slider = document.getElementById("seekSlider");
+      slider.value = pct;
+      slider.style.background = `linear-gradient(to right, #ffffff ${pct}%, rgba(255,255,255,0.22) ${pct}%)`;
+      document.getElementById("timeElapsed").textContent = fmt(audio.currentTime);
+      document.getElementById("timeRemaining").textContent = "-" + fmt(Math.max(0, audio.duration - audio.currentTime));
+    };
+
+    audio.onended = () => playNext();
+
+    function openCoverModal(e, trackId) {
+      if (e) e.stopPropagation();
+      editingTrackId = trackId;
+      document.getElementById("coverModal").style.display = "flex";
+    }
+
+    function saveCustomCover(trackId, data) {
+      localStorage.setItem("cover_" + trackId, JSON.stringify(data));
+      syncTrackToCloud(trackId, { cover: data });
+      closeModal("coverModal");
+      renderRecentList();
+      if (trackId === currentTrackId) {
+        const cur = allTracks.find(t => t.id === trackId);
+        if (cur) {
+          const cover = getCoverStyle(cur);
+          document.getElementById("miniArt").style = cover.style;
+          document.getElementById("heroArt").style = cover.style;
+          document.getElementById("heroArtTitle").textContent = cover.hasImage ? "" : cur.title;
+          updateMediaSession(cur);
+        }
+      }
+    }
+
+    function uploadCoverImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 256;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          const compressed = c.toDataURL("image/jpeg", 0.82);
+          saveCustomCover(editingTrackId, { type: "image", value: compressed });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
+</body>
+</html>
